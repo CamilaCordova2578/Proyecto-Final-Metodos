@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proyecto Final Metodos Numericos</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.1/math.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #3b82f6; /* Blue-500 */
+            --secondary-color: #10b981; /* Emerald-500 */
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 2fr; /* Columna de entrada y columna de resultados */
+            gap: 30px;
+        }
+
+        .input-panel, .output-panel {
+            background: var(--card-bg);
+            border-radius: 15px;
+            box-shadow: var(--shadow);
+            padding: 30px;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 2.2em;
+        }
+
+        h2 {
+            color: #333;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        
+        /* Controles de Entrada */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #444;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+        
+        textarea {
+            font-family: monospace;
+            resize: vertical;
+        }
+
+        .params-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .btn-calculate {
+            width: 100%;
+            padding: 15px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.1s;
+            margin-top: 10px;
+        }
+
+        .btn-calculate:hover {
+            background: #2563eb; /* Blue-600 */
+            transform: translateY(-1px);
+        }
+
+        .alert-message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .alert-error {
+            background-color: #fee2e2; /* Red-100 */
+            color: #ef4444; /* Red-500 */
+            border-left: 5px solid #ef4444;
+        }
+        .alert-success {
+            background-color: #d1fae5; /* Green-100 */
+            color: #10b981; /* Green-500 */
+            border-left: 5px solid #10b981;
+        }
+
+        /* Resultados */
+        .output-panel {
+            min-height: 400px;
+            position: relative;
+        }
+        
+        .result-summary {
+            padding: 15px;
+            margin-bottom: 20px;
+            background: var(--bg-color);
+            border-radius: 10px;
+            border-left: 5px solid var(--secondary-color);
+        }
+
+        .result-summary p {
+            margin: 5px 0;
+            font-weight: 500;
+        }
+
+        .result-summary strong {
+            color: var(--primary-color);
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #ddd;
+        }
+
+        .tab-button {
+            padding: 10px 15px;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            font-weight: 600;
+            color: #666;
+            border-radius: 8px 8px 0 0;
+            transition: all 0.3s;
+        }
+
+        .tab-button.active {
+            color: var(--primary-color);
+            border-bottom: 3px solid var(--primary-color);
+            margin-bottom: -2px; /* Alineación con el borde */
+        }
+
+        .tab-content {
+            display: none;
+            max-height: 450px;
+            overflow-y: auto;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Tabla */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+            background: white;
+        }
+
+        th {
+            background: var(--primary-color);
+            color: white;
+            padding: 12px;
+            text-align: left;
+            position: sticky;
+            top: 0;
+        }
+
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        tr:nth-child(even) {
+            background: #f9fafb;
+        }
+
+        tr.highlight {
+            background: #fffae8 !important; /* Amarillo claro */
+            font-weight: 700;
+        }
+        
+        .formula-box {
+            background: #f0f9ff;
+            border-left: 4px solid var(--primary-color);
+            padding: 15px;
+            margin-bottom: 15px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            overflow-x: auto;
+        }
+
+        /* Placeholder */
+        .placeholder {
+            text-align: center;
+            padding: 50px 20px;
+            color: #9ca3af;
+        }
+        
+        .placeholder i {
+            font-size: 3em;
+            margin-bottom: 15px;
+            color: #d1d5db;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+    </style>
+</head>
+<body>
+    <h1><i class="fas fa-calculator"></i> Proyecto Final Metodos Numericos </h1>
+    <div class="container">
+        <div class="input-panel">
+            <h2><i class="fas fa-cogs"></i> Parámetros de Cálculo</h2>
+
+            <div class="form-group">
+                <label for="method"><i class="fas fa-angle-double-right"></i> Método Numérico</label>
+                <select id="method" onchange="updateFormFields()">
+                    <option value="bisection">1. Raíces: Bisección</option>
+                    <option value="trapezoid">2. Integración: Trapecio</option>
+                    <option value="euler">3. EDOs: Euler Explícito</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="equation" id="equationLabel"><i class="fas fa-feather-alt"></i> Ecuación f(x)</label>
+                <textarea id="equation" rows="3">x^3 - 2*x - 5</textarea>
+                <small id="equationHelp" style="color:#666; font-style: italic;">Use 'x' como variable. Ejemplo: sin(x) + 2*x</small>
+            </div>
+            
+            <div class="params-grid">
+                <div class="form-group">
+                    <label for="intervalA" id="labelA"><i class="fas fa-arrow-left"></i> Límite Inferior (a)</label>
+                    <input type="number" id="intervalA" value="1" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label for="intervalB" id="labelB"><i class="fas fa-arrow-right"></i> Límite Superior (b)</label>
+                    <input type="number" id="intervalB" value="3" step="0.1">
+                </div>
+                <div class="form-group" id="toleranceGroup">
+                    <label for="tolerance"><i class="fas fa-ruler"></i> Tolerancia</label>
+                    <input type="number" id="tolerance" value="0.000001" step="0.000001">
+                </div>
+                <div class="form-group" id="maxIterGroup">
+                    <label for="maxIter"><i class="fas fa-redo-alt"></i> Iteraciones/Pasos</label>
+                    <input type="number" id="maxIter" value="100">
+                </div>
+                <div class="form-group hidden" id="initialYGroup">
+                    <label for="initialY"><i class="fas fa-chart-line"></i> Valor Inicial y(a)</label>
+                    <input type="number" id="initialY" value="1" step="0.1">
+                </div>
+                <div class="form-group hidden" id="stepSizeGroup">
+                    <label for="stepSize"><i class="fas fa-shoe-prints"></i> Tamaño de Paso (h)</label>
+                    <input type="number" id="stepSize" value="0.1" step="0.01">
+                </div>
+            </div>
+
+            <button class="btn-calculate" onclick="solve()"><i class="fas fa-play"></i> Calcular</button>
+        </div>
+
+        <div class="output-panel">
+            <div id="loading" class="placeholder hidden">
+                <i class="fas fa-spinner fa-spin"></i>
+                <p>Calculando resultados...</p>
+            </div>
+
+            <div id="results" class="hidden">
+                <h2><i class="fas fa-chart-area"></i> Resultados</h2>
+                
+                <div class="result-summary" id="summary"></div>
+                
+                <div class="tabs">
+                    <button class="tab-button active" onclick="openTab(event, 'tab-table')"><i class="fas fa-table"></i> Tabla de Iteraciones</button>
+                    <button class="tab-button" onclick="openTab(event, 'tab-chart')"><i class="fas fa-chart-bar"></i> Gráfico</button>
+                    <button class="tab-button" onclick="openTab(event, 'tab-formula')"><i class="fas fa-lightbulb"></i> Fórmulas</button>
+                </div>
+
+                <div id="tab-table" class="tab-content active">
+                    <div class="table-container">
+                        <table id="resultsTable"></table>
+                    </div>
+                </div>
+
+                <div id="tab-chart" class="tab-content">
+                    <canvas id="resultChart" style="max-height: 400px;"></canvas>
+                </div>
+                
+                <div id="tab-formula" class="tab-content">
+                    <div id="formulaContent"></div>
+                </div>
+            </div>
+            
+            <div id="initialPlaceholder" class="placeholder">
+                <i class="fas fa-dot-circle"></i>
+                <p>Ingresa los parámetros y haz clic en "Calcular" para ver los resultados aquí.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuración global
+        let currentChart = null;
+        const precision = 8; // Precisión de redondeo para la salida
+        
+        // --- 1. Control de Interfaz ---
+
+        function updateFormFields() {
+            const method = document.getElementById('method').value;
+            const labelA = document.getElementById('labelA');
+            const labelB = document.getElementById('labelB');
+            const equationLabel = document.getElementById('equationLabel');
+            const equationHelp = document.getElementById('equationHelp');
+            
+            // Ocultar todos los campos condicionales
+            document.getElementById('toleranceGroup').classList.add('hidden');
+            document.getElementById('maxIterGroup').classList.add('hidden');
+            document.getElementById('initialYGroup').classList.add('hidden');
+            document.getElementById('stepSizeGroup').classList.add('hidden');
+            
+            // Configuración por método
+            if (method === 'bisection') {
+                labelA.innerHTML = '<i class="fas fa-arrow-left"></i> Intervalo Inferior (a)';
+                labelB.innerHTML = '<i class="fas fa-arrow-right"></i> Intervalo Superior (b)';
+                equationLabel.innerHTML = '<i class="fas fa-feather-alt"></i> Ecuación f(x) = 0';
+                equationHelp.textContent = "Use 'x' como variable. Ejemplo: sin(x) + 2*x";
+                
+                document.getElementById('toleranceGroup').classList.remove('hidden');
+                document.getElementById('maxIterGroup').classList.remove('hidden');
+            } else if (method === 'trapezoid') {
+                labelA.innerHTML = '<i class="fas fa-arrow-left"></i> Límite Inferior (a)';
+                labelB.innerHTML = '<i class="fas fa-arrow-right"></i> Límite Superior (b)';
+                equationLabel.innerHTML = '<i class="fas fa-feather-alt"></i> Función a Integrar f(x)';
+                equationHelp.textContent = "Use 'x' como variable. Ejemplo: x^2 + 5";
+                
+                document.getElementById('maxIterGroup').classList.remove('hidden');
+                document.getElementById('maxIter').previousElementSibling.innerHTML = '<i class="fas fa-redo-alt"></i> Número de Subintervalos (N)';
+            } else if (method === 'euler') {
+                labelA.innerHTML = '<i class="fas fa-arrow-left"></i> Límite Inferior (x<sub>0</sub>)';
+                labelB.innerHTML = '<i class="fas fa-arrow-right"></i> Límite Superior (x<sub>f</sub>)';
+                equationLabel.innerHTML = '<i class="fas fa-feather-alt"></i> Ecuación Diferencial dy/dx';
+                equationHelp.textContent = "Use 'x' y 'y'. Ejemplo: x + y";
+
+                document.getElementById('initialYGroup').classList.remove('hidden');
+                document.getElementById('stepSizeGroup').classList.remove('hidden');
+            }
+            
+            // Restaurar etiqueta de iteraciones si no es trapecio
+            if (method !== 'trapezoid') {
+                document.getElementById('maxIter').previousElementSibling.innerHTML = '<i class="fas fa-redo-alt"></i> Iteraciones Máximas';
+            }
+        }
+        
+        function openTab(evt, tabId) {
+            // Declarar variables
+            let i, tabcontent, tablinks;
+
+            // Obtener todos los elementos con class="tab-content" y esconderlos
+            tabcontent = document.getElementsByClassName("tab-content");
+            for (i = 0; i < tabcontent.length; i++) {
+                tabcontent[i].style.display = "none";
+                tabcontent[i].classList.remove("active");
+            }
+
+            // Obtener todos los elementos con class="tab-button" y remover la clase "active"
+            tablinks = document.getElementsByClassName("tab-button");
+            for (i = 0; i < tablinks.length; i++) {
+                tablinks[i].classList.remove("active");
+            }
+
+            // Mostrar la pestaña actual, y añadir una clase "active" al botón que abre la pestaña
+            document.getElementById(tabId).style.display = "block";
+            document.getElementById(tabId).classList.add("active");
+            evt.currentTarget.classList.add("active");
+        }
+
+        // --- 2. Funciones Matemáticas (Math.js) ---
+        
+        /**
+         * Evalúa la función f(x, y) usando Math.js para seguridad y precisión.
+         */
+        function evaluateFunction(expr, x, y = 0) {
+            try {
+                // Utiliza math.js para crear una función compilada para evaluar la expresión.
+                const node = math.parse(expr.toLowerCase());
+                const code = node.compile();
+                
+                // Crea un scope con las variables disponibles (x e y).
+                const scope = { x: x, y: y }; 
+                
+                let result = code.evaluate(scope);
+                
+                // Verifica si el resultado es válido
+                if (typeof result === 'number' && !isNaN(result) && isFinite(result)) {
+                    return result;
+                }
+                
+                throw new Error("Resultado no es un número válido.");
+
+            } catch (e) {
+                console.error("Error de evaluación:", e);
+                return NaN;
+            }
+        }
+
+        // --- 3. Implementación de Métodos ---
+
+        function bisectionMethod(equation, a, b, tolerance, maxIter) {
+            const iterations = [];
+            let fa = evaluateFunction(equation, a);
+            let fb = evaluateFunction(equation, b);
+
+            if (isNaN(fa) || isNaN(fb)) {
+                return { error: 'Error en la ecuación o en los límites.' };
+            }
+            
+            if (fa * fb > 0) {
+                return { error: 'f(a) y f(b) deben tener signos opuestos.' };
+            }
+            
+            let c, fc, error;
+            let currentA = a;
+            let currentB = b;
+
+            for (let i = 0; i < maxIter; i++) {
+                c = (currentA + currentB) / 2;
+                fc = evaluateFunction(equation, c);
+                error = Math.abs(currentB - currentA);
+
+                // Preparar fila para la tabla
+                iterations.push({
+                    i: i + 1,
+                    a: currentA,
+                    b: currentB,
+                    c: c,
+                    fc: fc,
+                    error: error
+                });
+                
+                // Condición de parada
+                if (error < tolerance || Math.abs(fc) < tolerance) {
+                    return { iterations, result: c, converged: true, finalError: error };
+                }
+
+                fa = evaluateFunction(equation, currentA);
+                // Actualizar intervalo
+                if (fa * fc < 0) {
+                    currentB = c;
+                } else {
+                    currentA = c;
+                }
+            }
+            
+            return { iterations, result: c, converged: false, finalError: error };
+        }
+
+        function trapezoidMethod(equation, a, b, N) {
+            const h = (b - a) / N;
+            const iterations = [];
+            
+            let sum = 0;
+            let x;
+            
+            // Función para calcular un valor de referencia (N muy grande)
+            function calculateReference(N_ref = 100000) {
+                const h_ref = (b - a) / N_ref;
+                let sum_ref = 0;
+                
+                let fx0 = evaluateFunction(equation, a);
+                if (isNaN(fx0)) return null;
+
+                for (let i = 1; i < N_ref; i++) {
+                    let x_ref = a + i * h_ref;
+                    let fx = evaluateFunction(equation, x_ref);
+                    if (isNaN(fx)) return null;
+                    sum_ref += 2 * fx;
+                }
+                
+                let fxN = evaluateFunction(equation, b);
+                if (isNaN(fxN)) return null;
+
+                sum_ref += fx0 + fxN;
+                return (h_ref / 2) * sum_ref;
+            }
+
+            const referenceValue = calculateReference();
+
+            // Calculo de la integral
+            let fxA = evaluateFunction(equation, a);
+            if (isNaN(fxA)) return { error: 'Error en f(a). Revisa tu ecuación.' };
+            
+            iterations.push({
+                x: a,
+                fx: fxA,
+                term: `f(${a})`
+            });
+            
+            sum += fxA;
+
+            for (let i = 1; i < N; i++) {
+                x = a + i * h;
+                let fx = evaluateFunction(equation, x);
+                if (isNaN(fx)) return { error: `Error en la evaluación de f(x) en x=${x.toFixed(4)}.` };
+                
+                sum += 2 * fx;
+                
+                iterations.push({
+                    x: x,
+                    fx: fx,
+                    term: `2 * f(${x.toFixed(precision)})`
+                });
+            }
+
+            let fxB = evaluateFunction(equation, b);
+            if (isNaN(fxB)) return { error: 'Error en f(b). Revisa tu ecuación.' };
+            
+            sum += fxB;
+            
+            iterations.push({
+                x: b,
+                fx: fxB,
+                term: `f(${b})`
+            });
+
+            const integral = (h / 2) * sum;
+            let finalError = referenceValue ? Math.abs(integral - referenceValue) : 0;
+            
+            return { 
+                iterations, 
+                result: integral, 
+                h: h, 
+                N: N, 
+                reference: referenceValue, 
+                finalError: finalError 
+            };
+        }
+
+        function eulerMethod(equation, x0, xf, y0, h) {
+            const iterations = [];
+            let x = x0;
+            let y = y0;
+            const numSteps = Math.floor((xf - x0) / h);
+            
+            // Calcular una referencia con un paso mucho más pequeño
+            const hRef = (xf - x0) / 10000;
+            let xRef = x0;
+            let yRef = y0;
+            for (let i = 0; i < 10000; i++) {
+                const dydxRef = evaluateFunction(equation, xRef, yRef);
+                yRef = yRef + hRef * dydxRef;
+                xRef = x0 + (i + 1) * hRef;
+            }
+            const reference = yRef;
+
+
+            for (let i = 0; i <= numSteps; i++) {
+                const dydx = evaluateFunction(equation, x, y);
+
+                if (isNaN(dydx)) {
+                    return { error: `Error en la derivada dy/dx en x=${x.toFixed(4)}, y=${y.toFixed(4)}.` };
+                }
+
+                iterations.push({
+                    i: i,
+                    x: x,
+                    y: y,
+                    dydx: dydx,
+                    nextY: y + h * dydx 
+                });
+                
+                if (i < numSteps) {
+                    y = y + h * dydx;
+                    x = x0 + (i + 1) * h;
+                }
+            }
+            
+            return { 
+                iterations, 
+                result: y, 
+                finalX: x, 
+                h: h, 
+                reference: reference,
+                finalError: reference ? Math.abs(y - reference) : 0
+            };
+        }
+
+        // --- 4. Función de Control Principal ---
+        
+        function solve() {
+            // Ocultar resultados previos, mostrar loading, y placeholder
+            document.getElementById('initialPlaceholder').classList.add('hidden');
+            document.getElementById('results').classList.add('hidden');
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('summary').innerHTML = '';
+
+            const method = document.getElementById('method').value;
+            const equation = document.getElementById('equation').value.trim();
+            const a = parseFloat(document.getElementById('intervalA').value);
+            const b = parseFloat(document.getElementById('intervalB').value);
+            const maxIter = parseInt(document.getElementById('maxIter').value);
+            const tolerance = parseFloat(document.getElementById('tolerance').value);
+            const y0 = parseFloat(document.getElementById('initialY').value);
+            const h = parseFloat(document.getElementById('stepSize').value);
+
+            let result;
+
+            setTimeout(() => {
+                try {
+                    if (method === 'bisection') {
+                        result = bisectionMethod(equation, a, b, tolerance, maxIter);
+                    } else if (method === 'trapezoid') {
+                        result = trapezoidMethod(equation, a, b, maxIter);
+                    } else if (method === 'euler') {
+                        result = eulerMethod(equation, a, b, y0, h);
+                    }
+                    
+                    document.getElementById('loading').classList.add('hidden');
+                    
+                    if (result.error) {
+                        document.getElementById('results').classList.remove('hidden');
+                        document.getElementById('summary').innerHTML = `<div class="alert-error"><i class="fas fa-times-circle"></i> ${result.error}</div>`;
+                        // Limpiar tabs al fallar
+                        document.getElementById('resultsTable').innerHTML = '';
+                        document.getElementById('formulaContent').innerHTML = '';
+                        if (currentChart) currentChart.destroy();
+                    } else {
+                        displayResults(method, result, equation, a, b);
+                        document.getElementById('results').classList.remove('hidden');
+                    }
+                } catch (e) {
+                    document.getElementById('loading').classList.add('hidden');
+                    document.getElementById('results').classList.remove('hidden');
+                    document.getElementById('summary').innerHTML = `<div class="alert-error"><i class="fas fa-times-circle"></i> Error Inesperado: ${e.message}</div>`;
+                    console.error("Error fatal en el cálculo:", e);
+                }
+            }, 100);
+        }
+
+        // --- 5. Mostrar Resultados ---
+
+        function displayResults(method, result, equation, a, b) {
+            const summaryDiv = document.getElementById('summary');
+            const tableBody = document.getElementById('resultsTable');
+            const formulaDiv = document.getElementById('formulaContent');
+            
+            let summaryHTML = `<div class="alert-success"><i class="fas fa-check-circle"></i> Cálculo finalizado con éxito.</div>`;
+            let tableHTML = '';
+            let formulaHTML = '';
+
+            if (method === 'bisection') {
+                summaryHTML += `
+                    <p><strong>Raíz Estimada:</strong> x ≈ ${result.result.toFixed(precision)}</p>
+                    <p><strong>Iteraciones:</strong> ${result.iterations.length}</p>
+                    <p><strong>Error Final (Intervalo):</strong> ${result.finalError.toExponential(4)}</p>
+                    <p><strong>Estado:</strong> ${result.converged ? 'Convergencia alcanzada.' : 'Máx. iteraciones alcanzadas.'}</p>
+                `;
+                
+                tableHTML = '<tr><th>Iter</th><th>a</th><th>b</th><th>c</th><th>f(c)</th><th>Error (|b-a|)</th></tr>';
+                result.iterations.forEach((row, idx) => {
+                    const isLast = idx === result.iterations.length - 1 && result.converged;
+                    tableHTML += `<tr${isLast ? ' class="highlight"' : ''}>
+                        <td>${row.i}</td>
+                        <td>${row.a.toFixed(precision)}</td>
+                        <td>${row.b.toFixed(precision)}</td>
+                        <td>${row.c.toFixed(precision)}</td>
+                        <td>${row.fc.toExponential(4)}</td>
+                        <td>${row.error.toExponential(4)}</td>
+                    </tr>`;
+                });
+                
+                formulaHTML = `
+                    <h3>Método de la Bisección</h3>
+                    <p>El método garantiza la convergencia lineal de la raíz dentro del intervalo inicial $[a, b]$, siempre y cuando $f(a) \cdot f(b) < 0$.</p>
+                    <div class="formula-box">
+                        Punto medio: c = (a + b) / 2
+                        
+                        Criterio de Actualización:
+                        Si f(a) * f(c) < 0, entonces nuevo intervalo es [a, c] (b = c)
+                        Si f(c) * f(b) < 0, entonces nuevo intervalo es [c, b] (a = c)
+                        
+                        Error: E = |b - a|
+                    </div>
+                `;
+                
+                createChart(method, result, equation, a, b);
+
+            } else if (method === 'trapezoid') {
+                summaryHTML += `
+                    <p><strong>Integral Estimada:</strong> I ≈ ${result.result.toFixed(precision)}</p>
+                    <p><strong>Número de Subintervalos (N):</strong> ${result.N}</p>
+                    <p><strong>Tamaño del Paso (h):</strong> ${result.h.toFixed(4)}</p>
+                    ${result.reference ? `<p><strong>Integral de Referencia (N=100k):</strong> ${result.reference.toFixed(precision)}</p>` : ''}
+                    ${result.reference ? `<p><strong>Error Estimado (vs. Ref):</strong> ${result.finalError.toExponential(4)}</p>` : ''}
+                `;
+
+                tableHTML = '<tr><th>x<sub>i</sub></th><th>f(x<sub>i</sub>)</th><th>Término Sumado</th></tr>';
+                result.iterations.forEach((row, idx) => {
+                    const isFirstLast = (idx === 0 || idx === result.iterations.length - 1);
+                    tableHTML += `<tr${isFirstLast ? ' class="highlight"' : ''}>
+                        <td>${row.x.toFixed(precision)}</td>
+                        <td>${row.fx.toFixed(precision)}</td>
+                        <td>${row.term}</td>
+                    </tr>`;
+                });
+                
+                formulaHTML = `
+                    <h3>Método del Trapecio</h3>
+                    <p>Este método aproxima la integral de una función $f(x)$ sobre un intervalo $[a, b]$ dividiéndola en $N$ subintervalos y tratando cada área como un trapecio.</p>
+                    <div class="formula-box">
+                        Integral ≈ (h / 2) * [ f(x<sub>0</sub>) + 2Σ<sub>i=1</sub><sup>N-1</sup> f(x<sub>i</sub>) + f(x<sub>N</sub>) ]
+                        
+                        Donde:
+                        h = (b - a) / N
+                        x<sub>i</sub> = a + i * h
+                    </div>
+                `;
+                
+                createChart(method, result, equation, a, b);
+
+            } else if (method === 'euler') {
+                const finalRow = result.iterations[result.iterations.length - 1];
+
+                summaryHTML += `
+                    <p><strong>Solución Final:</strong> y(${finalRow.x.toFixed(4)}) ≈ ${finalRow.y.toFixed(precision)}</p>
+                    <p><strong>Paso (h):</strong> ${result.h.toFixed(4)}</p>
+                    <p><strong>Pasos Realizados:</strong> ${result.iterations.length - 1}</p>
+                    ${result.reference ? `<p><strong>Solución de Referencia:</strong> ${result.reference.toFixed(precision)}</p>` : ''}
+                    ${result.reference ? `<p><strong>Error Estimado (vs. Ref):</strong> ${result.finalError.toExponential(4)}</p>` : ''}
+                `;
+
+                tableHTML = '<tr><th>Paso (i)</th><th>x<sub>i</sub></th><th>y<sub>i</sub></th><th>dy/dx (f(x<sub>i</sub>,y<sub>i</sub>))</th><th>y<sub>i+1</sub> (Estimada)</th></tr>';
+                result.iterations.forEach((row, idx) => {
+                    const isLast = idx === result.iterations.length - 1;
+                    tableHTML += `<tr${isLast ? ' class="highlight"' : ''}>
+                        <td>${row.i}</td>
+                        <td>${row.x.toFixed(precision)}</td>
+                        <td>${row.y.toFixed(precision)}</td>
+                        <td>${row.dydx.toFixed(precision)}</td>
+                        <td>${isLast ? '-' : row.nextY.toFixed(precision)}</td>
+                    </tr>`;
+                });
+                
+                formulaHTML = `
+                    <h3>Método de Euler Explícito</h3>
+                    <p>Aproxima la solución de la EDO dy/dx = f(x, y) utilizando el valor de la pendiente en el punto actual para proyectar el siguiente valor de $y$.</p>
+                    <div class="formula-box">
+                        Fórmula de Euler:
+                        y<sub>i+1</sub> = y<sub>i</sub> + h * f(x<sub>i</sub>, y<sub>i</sub>)
+                        
+                        Donde:
+                        h = Tamaño de paso
+                        x<sub>i+1</sub> = x<sub>i</sub> + h
+                    </div>
+                `;
+                
+                createChart(method, result, equation, a, b);
+            }
+            
+            summaryDiv.innerHTML = summaryHTML;
+            tableBody.innerHTML = tableHTML;
+            formulaDiv.innerHTML = formulaHTML;
+            
+            // Reabrir la pestaña de la tabla por defecto
+            document.querySelector('.tab-button.active').click(); 
+        }
+
+        // --- 6. Funcionalidad de Gráfico (Chart.js) ---
+
+        function createChart(method, result, equation, a, b) {
+            const ctx = document.getElementById('resultChart');
+            if (currentChart) currentChart.destroy();
+            
+            let datasets = [];
+            let options = {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {}
+            };
+            
+            // Genera puntos para graficar la función (línea de la función)
+            function getPlotPoints(expr, start, end, steps = 100, isEDO = false) {
+                const points = [];
+                const step = (end - start) / steps;
+                for (let x = start; x <= end; x += step) {
+                    let y = isEDO ? 0 : evaluateFunction(expr, x);
+                    if (isEDO) y = evaluateFunction(expr, x, y); // Solo para forzar el cálculo si solo hay x
+                    points.push({ x: x, y: y });
+                }
+                return points;
+            }
+
+            if (method === 'bisection' || method === 'trapezoid') {
+                const plotPoints = getPlotPoints(equation, a, b);
+                
+                datasets.push({
+                    label: 'f(x) = ' + equation,
+                    data: plotPoints,
+                    borderColor: varToHex('--primary-color'),
+                    tension: 0.2,
+                    fill: method === 'trapezoid' ? 'origin' : false, // Rellenar área para Trapecio
+                    backgroundColor: method === 'trapezoid' ? 'rgba(59, 130, 246, 0.2)' : 'transparent',
+                    pointRadius: 0
+                });
+
+                if (method === 'bisection') {
+                    datasets.push({
+                        label: 'Raíz (Aprox)',
+                        data: [{ x: result.result, y: 0 }],
+                        backgroundColor: 'red',
+                        pointRadius: 6,
+                        type: 'scatter'
+                    });
+                }
+                
+                options.scales.x = { type: 'linear', title: { display: true, text: 'x' } };
+                options.scales.y = { title: { display: true, text: 'f(x)' } };
+                
+                // Línea y=0 para bisección
+                datasets.push({
+                    label: 'y = 0',
+                    data: [{x: a, y: 0}, {x: b, y: 0}],
+                    borderColor: 'gray',
+                    borderDash: [5, 5],
+                    pointRadius: 0
+                });
+
+            } else if (method === 'euler') {
+                const eulerData = result.iterations.map(r => ({ x: r.x, y: r.y }));
+
+                datasets.push({
+                    label: 'Solución Aproximada y(x)',
+                    data: eulerData,
+                    borderColor: varToHex('--secondary-color'),
+                    backgroundColor: varToHex('--secondary-color'),
+                    tension: 0,
+                    pointRadius: 3
+                });
+                
+                options.scales.x = { type: 'linear', title: { display: true, text: 'x' } };
+                options.scales.y = { title: { display: true, text: 'y' } };
+            }
+
+            currentChart = new Chart(ctx, {
+                type: 'line',
+                data: { datasets },
+                options
+            });
+        }
+        
+        /**
+         * Función auxiliar para convertir variables CSS a valores hexadecimales para Chart.js
+         */
+        function varToHex(variable) {
+            const style = getComputedStyle(document.body);
+            const color = style.getPropertyValue(variable).trim();
+            if (color.startsWith('#')) return color;
+            // Simplificación para colores conocidos, ya que no podemos usar getPropertyValue en todos los entornos
+            if (variable === '--primary-color') return '#3b82f6';
+            if (variable === '--secondary-color') return '#10b981';
+            return 'black';
+        }
+
+
+        // --- Inicialización ---
+        updateFormFields();
+        document.getElementById('method').value = 'bisection'; // Asegurar el método por defecto
+        
+    </script>
+</body>
+</html>
